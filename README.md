@@ -54,11 +54,13 @@ Accounts are local: Platform stores them (ASP.NET Identity) and the Gateway sign
 ### Administrator
 
 The Platform consumer creates `admin@gamerscommunity.local` at startup, with the password of the `ADMIN_PASSWORD`
-environment variable (8 characters at least). Set it once, then open a new terminal:
+environment variable (8 characters at least). Set it once:
 
 ```powershell
 [Environment]::SetEnvironmentVariable("ADMIN_PASSWORD", "<your password>", "User")
 ```
+
+Programs that are already open do not see it: open a new terminal, or restart VS Code when its terminal is used.
 
 Without the variable, no administrator is created. An existing account keeps its password. The variable is read by
 `dotnet run`, not by compose: do not put it in `.env`.
