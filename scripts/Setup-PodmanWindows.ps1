@@ -78,7 +78,7 @@ else {
 Write-Host ""
 Write-Host "==> Localhost portproxy (127.0.0.1)"
 if (-not $isAdmin) {
-  Write-Warning "Not elevated - skipping portproxy. Re-run this script (or ./scripts/Sync-LocalhostPorts.ps1) as Administrator so Rabbit/SQL/Authentik work on 127.0.0.1."
+  Write-Warning "Not elevated - skipping portproxy. Re-run this script (or ./scripts/Sync-LocalhostPorts.ps1) as Administrator so Rabbit/SQL work on 127.0.0.1."
   Write-Host ""
   Write-Host "After elevation:"
   Write-Host "  cd $PWD"

@@ -7,13 +7,6 @@ if (-not (Test-Path .env)) {
   Write-Host "Created .env from .env.example"
 }
 
-$googleId = Select-String -Path .env -Pattern '^\s*AUTHENTIK_GOOGLE_CLIENT_ID\s*=\s*(.+)$' |
-  ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() } |
-  Select-Object -First 1
-if (-not $googleId) {
-  Write-Warning "AUTHENTIK_GOOGLE_CLIENT_ID is empty - Google login is skipped. Fill .env then: podman compose up -d --force-recreate authentik-server authentik-worker"
-}
-
 podman compose up -d
 
 # Keep app configs on 127.0.0.1: refresh WSL portproxy when elevated (see docs/PODMAN_WINDOWS.md).
@@ -49,4 +42,4 @@ See docs/PODMAN_WINDOWS.md
   }
 }
 
-Write-Host "Stack starting. Authentik: http://127.0.0.1:9000  RabbitMQ: http://127.0.0.1:15672"
+Write-Host "Stack starting. RabbitMQ: http://127.0.0.1:15672"

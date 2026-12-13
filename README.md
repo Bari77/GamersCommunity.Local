@@ -1,6 +1,6 @@
 # GamersCommunity — local stack (Podman)
 
-Shared infra for game teams: **Authentik** (IdP), **RabbitMQ**, **SQL Server**.
+Shared infra for game teams: **RabbitMQ**, **SQL Server**.
 
 ## Prerequisites
 
@@ -32,13 +32,12 @@ Details, troubleshooting (`pids` cgroup, stale containers, mirrored networking):
 
 ```powershell
 cd GamersCommunity.Local
-Copy-Item .env.example .env   # once — fill AUTHENTIK_GOOGLE_CLIENT_* then:
+Copy-Item .env.example .env   # once
 ./scripts/up.ps1              # or: podman compose up -d
 ```
 
 | Service | URL / port |
 |---------|------------|
-| Authentik | http://127.0.0.1:9000 |
 | RabbitMQ | `127.0.0.1:5672` (AMQP), management http://127.0.0.1:15672 (`admin` / `admin`) |
 | SQL Server | `127.0.0.1,14333` (sa / `Your_password123`, Trust server certificate) |
 | Aspire dashboard | http://127.0.0.1:18888 (logs, traces, metrics) |
@@ -47,27 +46,39 @@ Copy-Item .env.example .env   # once — fill AUTHENTIK_GOOGLE_CLIENT_* then:
 
 > Port **14333** (not 1433) avoids conflict with a local Windows SQL Server. Prefer `127.0.0.1` over `localhost` under Podman/Windows (IPv6/`localhost` quirks). Never put the WSL `172.x` IP into appsettings — refresh portproxy instead (`./scripts/Sync-LocalhostPorts.ps1`).
 
-Authentik admin (bootstrap): `admin@gamerscommunity.local` / `admin`.
+## Accounts
 
-The blueprint `authentik/blueprints/gc-oidc.yaml` creates the public OIDC client **`gc-front`** (redirect `http://localhost:4200/auth/callback`, `sub` = user UUID) and sets the Brand **default application** to `gc-front`.
+Accounts are local: Platform stores them (ASP.NET Identity) and the Gateway signs the sessions
+(`GamersCommunity.Gateway/docs/AUTHENTICATION.md`). Players sign up with an email and a password, or with Google.
 
-**Role of Authentik here:** it is the identity provider for the Front (OIDC + Google). End users authenticate *for the app*; they must **not** use Authentik’s admin/user UI (`/if/admin/`, `/if/user/`). Public accounts are `external` — that restriction is intentional. Only operators use `http://localhost:9000` as admins.
+### Administrator
 
-The blueprint `authentik/blueprints/gc-enrollment.yaml` creates the self-service enrollment flow **`gc-enrollment`** (`http://localhost:9000/if/flow/gc-enrollment/`). Front **Sign up** opens that flow, then continues into OAuth authorize (relative `next=/application/o/authorize/…` — absolute URLs are rejected by Authentik).
+The Platform consumer creates `admin@gamerscommunity.local` at startup, with the password of the `ADMIN_PASSWORD`
+environment variable (8 characters at least). Set it once, then open a new terminal:
 
-Enrollment / login use **email + password** (username is set to the email internally). **Continue with Google** is provisioned by blueprint `gc-google.yaml` as soon as the Google OAuth client is in `.env` — never add the source by hand in Authentik (*Federation & Social login*).
+```powershell
+[Environment]::SetEnvironmentVariable("ADMIN_PASSWORD", "<your password>", "User")
+```
 
-### Google (default)
+Without the variable, no administrator is created. An existing account keeps its password. The variable is read by
+`dotnet run`, not by compose: do not put it in `.env`.
 
-1. Google Cloud Console → OAuth client (Web) with redirect URI `http://localhost:9000/source/oauth/callback/google/`
-2. Put the client id/secret in `.env` (`AUTHENTIK_GOOGLE_CLIENT_ID` / `AUTHENTIK_GOOGLE_CLIENT_SECRET`).
-3. Recreate Authentik so env + blueprint apply:
-   ```powershell
-   podman compose up -d --force-recreate authentik-server authentik-worker
-   ```
+### Google (optional)
 
-The blueprint then creates the `google` source, shows it on Authentik login **and** on the enrollment chooser, and maps Google email → username. The Front button **Continue with Google** hits `/source/oauth/login/google/`. Empty credentials skip the blueprint (email/password still works).
+1. Google Cloud Console → OAuth client (Web), with the authorized JavaScript origins `http://localhost` and
+   `http://localhost:4200`. There is no redirect URI and no secret.
+2. Give the client id to the Gateway (`AppSettings__Auth__GoogleClientId` environment variable) and to the front
+   (`googleClientId` in `Platform.Front/src/environments/environment.ts`). The button is hidden while it is empty.
 
+### Coming from Authentik
+
+```powershell
+podman compose up -d --remove-orphans
+podman volume rm gamerscommunity_gc-authentik-pg gamerscommunity_gc-authentik-media gamerscommunity_gc-authentik-templates
+```
+
+Former Authentik accounts are not migrated: players sign up again. Only the profile of `admin@gamerscommunity.local` is
+taken over by the seeded administrator.
 
 ## Canonical local ports (platform mode)
 
@@ -77,7 +88,7 @@ Do **not** run a game-full compose (WoW/Template) at the same time as this stack
 |-----|-----|-----|
 | Gateway | `cd Gateway && dotnet run` | http://127.0.0.1:5000 |
 | Platform consumer | `cd Platform.Consumer && dotnet run` | (worker; applies EF migrations on start) |
-| Front (shell) | `cd GamersCommunity.Platform/Platform.Front && npm start` | http://127.0.0.1:4200 → API `http://127.0.0.1:5000/api` |
+| Front (shell) | `cd GamersCommunity.Platform/Platform.Front && npm start` | http://localhost:4200 → API `http://127.0.0.1:5000/api` |
 | WoW Front (remote) | `cd WorldOfWarcraft.Front && npm start` | http://127.0.0.1:4201 → API `http://127.0.0.1:5000/api` |
 | LoL Front (remote) | `cd LeagueOfLegends.Front && npm start` | http://127.0.0.1:4202 → API `http://127.0.0.1:5000/api` |
 | WoW consumer (optional) | `cd WorldOfWarcraft.Consumer && dotnet run` | uses Local Rabbit + SQL |
@@ -86,7 +97,6 @@ Development configs already use:
 
 - SQL `127.0.0.1,14333` / `Your_password123`
 - Rabbit `127.0.0.1` / `admin` / `admin`
-- OIDC authority `http://localhost:9000/application/o/gc-front/`
 
 ## Run apps (outside compose)
 
@@ -104,11 +114,8 @@ cd GamersCommunity.Platform/Platform.Front
 npm start
 ```
 
-OIDC chain:
-
-- Issuer: `http://localhost:9000/application/o/gc-front/`
-- Authorize / token: `http://localhost:9000/application/o/authorize/` and `.../token/` (trailing slash required)
-- Login UI: http://localhost:4200/users/login
+Login page: http://localhost:4200/users/login. Use `localhost` in the browser, not `127.0.0.1`: the session cookie belongs
+to the same site as the API (`http://localhost:5000`).
 
 Smoke checks:
 
@@ -119,7 +126,7 @@ Invoke-RestMethod http://localhost:5000/api/health
 
 ## AuthZ
 
-The IdP handles **AuthN** only. Site / game / group roles live in the **Platform** database (EF models + seed), not in Authentik. The Gateway propagates `Caller` (subject, email, username, JWT roles) on every `BusMessage`.
+Access tokens only say **who** calls. Site / game / group roles live in the **Platform** database (EF models + seed). The Gateway propagates `Caller` (subject, email) on every `BusMessage`.
 
 ## Core NuGet (GitHub Packages)
 
