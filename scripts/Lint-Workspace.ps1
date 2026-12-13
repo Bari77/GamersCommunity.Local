@@ -19,11 +19,14 @@ $targets = @(
     @{ Name = "DevKit"; Repo = "GamersCommunity.DevKit"; Front = "."; Solution = "GamersCommunity.DevKit.sln" },
     @{ Name = "Core"; Repo = "GamersCommunity.Core"; Front = $null; Solution = "GamersCommunity.Core.sln" },
     @{ Name = "Gateway"; Repo = "GamersCommunity.Gateway"; Front = $null; Solution = "GamersCommunity.Gateway.sln" },
-    @{ Name = "Platform"; Repo = "GamersCommunity.Platform"; Front = "Platform.Front"; Solution = "GamersCommunity.Platform.sln" },
-    @{ Name = "Template"; Repo = "GamersCommunity.Games.Template"; Front = "Template.Front"; Solution = "GamersCommunity.Template.sln" },
-    @{ Name = "WorldOfWarcraft"; Repo = "GamersCommunity.Games.WorldOfWarcraft"; Front = "WorldOfWarcraft.Front"; Solution = "GamersCommunity.WorldOfWarcraft.sln" },
-    @{ Name = "LeagueOfLegends"; Repo = "GamersCommunity.Games.LeagueOfLegends"; Front = "LeagueOfLegends.Front"; Solution = "GamersCommunity.LeagueOfLegends.sln" }
+    @{ Name = "Platform"; Repo = "GamersCommunity.Platform"; Front = "Platform.Front"; Solution = "GamersCommunity.Platform.sln" }
 )
+
+# Games are whatever is cloned next to this repository.
+$targets += Get-ChildItem $root -Directory -Filter "GamersCommunity.Games.*" | ForEach-Object {
+    $name = $_.Name -replace "^GamersCommunity\.Games\.", ""
+    @{ Name = $name; Repo = $_.Name; Front = "$name.Front"; Solution = "GamersCommunity.$name.sln" }
+}
 
 if ($Only.Count -gt 0) {
     $targets = $targets | Where-Object { $Only -contains $_.Name }

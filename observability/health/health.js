@@ -5,12 +5,8 @@ const busInflight = "gc_bus_inflight";
 const operations = "gc_operation_duration_milliseconds";
 const database = "db_client_operation_duration_seconds";
 
-const services = [
-  { label: "Gateway", name: "Gateway" },
-  { label: "Platform", name: "Platform MS" },
-  { label: "WoW", name: "WorldOfWarcraft MS" },
-  { label: "LoL", name: "LeagueOfLegends MS" },
-];
+// Always shown. Games add themselves as soon as they report.
+const coreServices = ["Gateway", "Platform MS"];
 
 const pinned = ["Users.Touch", "user.identity.changed"];
 
@@ -66,14 +62,15 @@ const formatPerMin = (perSecond) => (perSecond === null ? "—" : (perSecond * 6
 function renderServices(latency, errorRate) {
   const body = document.getElementById("services");
   body.replaceChildren();
-  for (const service of services) {
+  const names = new Set([...coreServices, ...[...latency.keys(), ...errorRate.keys()].sort()]);
+  for (const service of names) {
     const row = document.createElement("tr");
     const name = document.createElement("td");
     const p95 = document.createElement("td");
     const errorsCell = document.createElement("td");
-    name.textContent = service.label;
-    const latencyMs = latency.get(service.name);
-    const ratio = errorRate.get(service.name);
+    name.textContent = service.replace(/ MS$/, "");
+    const latencyMs = latency.get(service);
+    const ratio = errorRate.get(service);
     p95.textContent = formatMs(latencyMs ?? null, false);
     errorsCell.textContent = formatPercent(ratio ?? null);
     if (ratio > 0) errorsCell.classList.add("bad");
