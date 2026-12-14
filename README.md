@@ -2,6 +2,8 @@
 
 Shared infra for game teams: **RabbitMQ**, **SQL Server**.
 
+Server deployment (staging and prod) lives in [`deploy/`](deploy/README.md).
+
 ## Prerequisites
 
 - [Podman](https://podman.io/) (+ Compose provider — e.g. `winget install Docker.DockerCompose`)

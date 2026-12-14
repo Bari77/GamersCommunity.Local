@@ -1,3 +1,6 @@
 .env
 *.log
 .nuget/
+
+# Server env files hold secrets: only the examples are committed.
+deploy/*.env
