@@ -7,6 +7,10 @@ Two environments run side by side on the server, each a Compose project behind t
 | prod        | `https://gc.bariserv.net`         | `https://gc-api.bariserv.net`         | `:latest`  |
 | staging     | `https://gc-staging.bariserv.net` | `https://gc-api-staging.bariserv.net` | `:staging` |
 
+The server runs these stacks from VectorDock, as one self-contained Compose file per environment (games inline,
+same variables): they are kept with the server configuration, beside Kert'App's, in `bariserv/opt/gc`. The files
+here are the reference they follow.
+
 ## Release flow
 
 Push a tag on the repository to deploy (Gateway, Platform or a game):
