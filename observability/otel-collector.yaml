@@ -22,6 +22,9 @@ exporters:
     endpoint: 0.0.0.0:9464
     resource_to_telemetry_conversion:
       enabled: true
+    # Apps push every 5 s (Core 10.2.1+), so a series silent for a minute belongs to a stopped
+    # process. Dropping it keeps a restarted service's old in-flight gauge out of the sums.
+    metric_expiration: 1m
 
 service:
   pipelines:

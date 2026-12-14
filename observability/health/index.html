@@ -61,8 +61,9 @@
     <p class="note">
       A series is a queue, an operation, or an event name such as
       <code>user.identity.changed</code>. A user id is not a dimension.
-      Rates use the last minute. Percentiles use the last five minutes.
-      Rabbit errors are the count over the last minute.
+      Every figure covers the last five minutes; the line beside it is the last hour.
+      Rabbit errors are the count over those five minutes. HTTP figures leave out the
+      SignalR hubs and <code>/api/health</code>. <em>idle</em> means no traffic in the window.
     </p>
   </main>
   <script src="health.js"></script>
