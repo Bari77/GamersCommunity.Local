@@ -175,26 +175,73 @@ async function refresh() {
   document.getElementById("updated").textContent = "Updated " + new Date().toLocaleTimeString();
 }
 
+// How each chart labels its peak, in the unit of the figure it belongs to.
+const sparkFormats = {
+  "http-rate": (v) => formatRate(v) + " / s",
+  "http-errors": formatPercent,
+  "http-p95": (v) => formatMs(v, false),
+  "bus-rate": (v) => formatRate(v) + " / s",
+  "bus-p95": (v) => formatMs(v, true),
+  "db-p95": (v) => formatMs(v, false),
+};
+
+const openCharts = new Set(JSON.parse(localStorage.getItem("health.charts") ?? "[]"));
+
+// Each figure with history folds out a one-hour chart below its row. Open rows survive a reload.
 function sparkline(id) {
-  const value = document.getElementById(id);
-  let svg = value.parentElement.querySelector("svg.spark");
-  if (!svg) {
-    svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.classList.add("spark");
-    svg.setAttribute("viewBox", "0 0 100 20");
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.setAttribute("aria-hidden", "true");
-    value.before(svg);
-  }
-  return svg;
+  const row = document.getElementById(id).parentElement;
+  let panel = row.nextElementSibling;
+  if (panel?.classList.contains("chart")) return panel;
+
+  panel = document.createElement("div");
+  panel.className = "chart";
+  panel.id = id + "-chart";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.classList.add("spark");
+  svg.setAttribute("viewBox", "0 0 100 20");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  const caption = document.createElement("p");
+  caption.className = "caption";
+  panel.append(svg, caption);
+  row.after(panel);
+
+  row.classList.add("foldable");
+  row.tabIndex = 0;
+  row.setAttribute("role", "button");
+  row.setAttribute("aria-controls", panel.id);
+  const setOpen = (open) => {
+    panel.hidden = !open;
+    row.setAttribute("aria-expanded", String(open));
+    if (open) openCharts.add(id);
+    else openCharts.delete(id);
+    localStorage.setItem("health.charts", JSON.stringify([...openCharts]));
+  };
+  const toggle = () => setOpen(panel.hidden);
+  row.addEventListener("click", toggle);
+  row.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      toggle();
+    }
+  });
+  setOpen(openCharts.has(id));
+  return panel;
 }
 
 // Points are placed on the hour's time axis; a gap (no traffic, service down) breaks the line.
-function drawSpark(svg, values, start, end) {
+function drawSpark(panel, id, values, start, end) {
+  const svg = panel.querySelector("svg");
+  const caption = panel.querySelector(".caption");
   const known = values.filter(([, v]) => v !== null).map(([, v]) => v);
   svg.replaceChildren();
-  if (known.length === 0) return;
-  const top = Math.max(...known) || 1;
+  if (known.length === 0) {
+    caption.textContent = "No traffic in the last hour";
+    return;
+  }
+  const peak = Math.max(...known);
+  caption.textContent = "Last hour · peak " + sparkFormats[id](peak);
+  const top = peak || 1;
   const segments = [];
   let current = [];
   for (const [time, v] of values) {
@@ -214,9 +261,6 @@ function drawSpark(svg, values, start, end) {
     line.setAttribute("points", points.length === 1 ? `${points[0]} ${points[0]}` : points.join(" "));
     svg.append(line);
   }
-  const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-  title.textContent = "Last hour";
-  svg.append(title);
 }
 
 async function refreshHistory() {
@@ -231,7 +275,7 @@ async function refreshHistory() {
         // query_range aligns on start, so keys match exactly.
         values.push([time, samples.get(time) ?? null]);
       }
-      drawSpark(sparkline(id), values, start, end);
+      drawSpark(sparkline(id), id, values, start, end);
     }),
   );
 }

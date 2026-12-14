@@ -65,20 +65,49 @@ dl div, thead tr, tbody tr {
 
 dl div { grid-template-columns: 1fr auto; align-items: center; }
 
-dl div:has(> svg.spark) { grid-template-columns: 1fr 7rem 6.5rem; }
+dl div.foldable { cursor: pointer; }
+
+dl div.foldable dt::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: 0.45rem;
+  color: var(--dim);
+  transition: transform 0.15s;
+}
+
+dl div.foldable[aria-expanded="true"] dt::before { transform: rotate(90deg); }
+
+dl div.foldable:hover dt, dl div.foldable:focus-visible dt { color: var(--ink); }
+
+dl div.foldable:focus-visible { outline: 1px solid var(--dim); outline-offset: 2px; }
+
+/* Sits inside the dl, so it has to undo the row grid. */
+dl div.chart {
+  display: block;
+  padding: 0.5rem 0 0.6rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+dl div.chart[hidden] { display: none; }
 
 svg.spark {
-  width: 7rem;
-  height: 1.1rem;
+  display: block;
+  width: 100%;
+  height: 3.5rem;
   fill: none;
-  stroke: var(--dim);
+  stroke: var(--ink);
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
 }
 
 svg.spark polyline { vector-effect: non-scaling-stroke; }
+
+.caption {
+  margin: 0.3rem 0 0;
+  color: var(--dim);
+  font-size: 0.78rem;
+}
 
 dt, th {
   color: var(--dim);
