@@ -89,16 +89,24 @@ services:
     networks:
       - internal
 
-  # Logs, traces and metrics of this environment, kept in memory. Published on the server's loopback only.
+  # Logs, traces and metrics of this environment, kept in memory. Reachable on ASPIRE_HOST behind Traefik basic auth.
   aspire-dashboard:
     image: mcr.microsoft.com/aspire/dashboard:latest
     restart: unless-stopped
     environment:
       ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
-    ports:
-      - "127.0.0.1:${ASPIRE_PORT:?}:18888"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
+      - "traefik.http.routers.gc-${GC_ENV}-aspire.rule=Host(`${ASPIRE_HOST:?}`)"
+      - "traefik.http.routers.gc-${GC_ENV}-aspire.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.gc-${GC_ENV}-aspire.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.gc-${GC_ENV}-aspire.middlewares=gc-${GC_ENV}-aspire-auth"
+      - "traefik.http.middlewares.gc-${GC_ENV}-aspire-auth.basicauth.users=${ASPIRE_BASIC_AUTH:?}"
+      - "traefik.http.services.gc-${GC_ENV}-aspire.loadbalancer.server.port=18888"
     networks:
       - internal
+      - traefik
 
 networks:
   internal: {}

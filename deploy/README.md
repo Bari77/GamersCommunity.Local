@@ -30,15 +30,15 @@ Front images differ per environment (the API URL is in the build), so staging pu
 
 ## What runs
 
-| Container                            | From                     | Reached by                                                             |
-| ------------------------------------ | ------------------------ | ---------------------------------------------------------------------- |
-| `gateway`                            | GamersCommunity.Gateway  | Traefik, `API_HOST` (REST `/api`, SignalR `/hubs`)                     |
-| `platform-front`                     | GamersCommunity.Platform | Traefik, `FRONT_HOST` (the shell)                                      |
-| `platform-consumer`                  | GamersCommunity.Platform | RabbitMQ                                                               |
-| `<id>-front`                         | each game                | Traefik, `FRONT_HOST/games/<id>` (prefix stripped)                     |
-| `<id>-consumer`                      | each game                | RabbitMQ                                                               |
-| `rabbitmq`                           | this file                | containers of the same environment only                                |
-| `otel-collector`, `aspire-dashboard` | this file                | services export to the collector; dashboard on `127.0.0.1:ASPIRE_PORT` |
+| Container                            | From                     | Reached by                                                                |
+| ------------------------------------ | ------------------------ | ------------------------------------------------------------------------- |
+| `gateway`                            | GamersCommunity.Gateway  | Traefik, `API_HOST` (REST `/api`, SignalR `/hubs`)                        |
+| `platform-front`                     | GamersCommunity.Platform | Traefik, `FRONT_HOST` (the shell)                                         |
+| `platform-consumer`                  | GamersCommunity.Platform | RabbitMQ                                                                  |
+| `<id>-front`                         | each game                | Traefik, `FRONT_HOST/games/<id>` (prefix stripped)                        |
+| `<id>-consumer`                      | each game                | RabbitMQ                                                                  |
+| `rabbitmq`                           | this file                | containers of the same environment only                                   |
+| `otel-collector`, `aspire-dashboard` | this file                | services export to the collector; dashboard on `ASPIRE_HOST` (basic auth) |
 
 SQL Server is the one of the Windows host (`host.docker.internal,1433`). Each service has its own database, suffixed
 with `SQL_DB_SUFFIX` in staging (`GamersCommunity_Staging`, `WorldOfWarcraft_Staging`, …). Consumers apply their EF
