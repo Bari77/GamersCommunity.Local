@@ -98,6 +98,8 @@ services:
       DASHBOARD__FRONTEND__BROWSERTOKEN: ${ASPIRE_BROWSER_TOKEN:?}
       DASHBOARD__OTLP__AUTHMODE: Unsecured
       ASPIRE_DASHBOARD_FORWARDEDHEADERS_ENABLED: "true"
+      # Read X-Forwarded-Proto before authentication, or the auth cookie is written as HTTPS and read as HTTP.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
