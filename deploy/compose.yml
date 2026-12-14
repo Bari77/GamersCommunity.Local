@@ -89,7 +89,7 @@ services:
     networks:
       - internal
 
-  # Logs, traces and metrics of this environment, kept in memory. Reachable on ASPIRE_HOST behind Traefik basic auth, then Aspire's browser token.
+  # Logs, traces and metrics of this environment, kept in memory. Reachable on ASPIRE_HOST protected by Aspire's browser token.
   aspire-dashboard:
     image: mcr.microsoft.com/aspire/dashboard:latest
     restart: unless-stopped
@@ -97,14 +97,13 @@ services:
       DASHBOARD__FRONTEND__AUTHMODE: BrowserToken
       DASHBOARD__FRONTEND__BROWSERTOKEN: ${ASPIRE_BROWSER_TOKEN:?}
       DASHBOARD__OTLP__AUTHMODE: Unsecured
+      ASPIRE_DASHBOARD_FORWARDEDHEADERS_ENABLED: "true"
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
       - "traefik.http.routers.gc-${GC_ENV}-aspire.rule=Host(`${ASPIRE_HOST:?}`)"
       - "traefik.http.routers.gc-${GC_ENV}-aspire.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
       - "traefik.http.routers.gc-${GC_ENV}-aspire.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
-      - "traefik.http.routers.gc-${GC_ENV}-aspire.middlewares=gc-${GC_ENV}-aspire-auth"
-      - "traefik.http.middlewares.gc-${GC_ENV}-aspire-auth.basicauth.users=${ASPIRE_BASIC_AUTH:?}"
       - "traefik.http.services.gc-${GC_ENV}-aspire.loadbalancer.server.port=18888"
     networks:
       - internal
