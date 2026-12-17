@@ -2,7 +2,7 @@
 
 **Status:** Active (repo live; rollout in progress)  
 **Repo:** https://github.com/Bari77/GamersCommunity.AgentKit  
-**Goal:** One central place for engineering conditions, agent guidelines, and Cursor rules — consumed by every GamersCommunity repo as a **Git submodule** at `AgentKit/`, with optional **per-repo overrides**.
+**Goal:** One central place for engineering conditions, agent guidelines, and the Claude Code setup (rules + enforcement hooks) — consumed by every GamersCommunity repo as a **Git submodule** at `AgentKit/`, with optional **per-repo overrides**.
 
 ---
 
@@ -19,7 +19,9 @@ AI/engineering guidance was **duplicated and fragmented** across fat `AGENTS.md`
   AgentKit/              ← submodule → GamersCommunity.AgentKit
   AGENTS.md              ← thin local entrypoint (required)
   AGENTS.override.md     ← optional local-only rules
-  .cursor/rules/         ← synced from AgentKit via scripts/Sync-CursorRules.ps1
+  CLAUDE.md              ← imports @AGENTS.md (+ @AGENTS.override.md)
+  .claude/rules/agentkit ← synced from AgentKit/claude/rules by scripts/sync-claude.mjs
+  .claude/hooks/agentkit ← synced guard + session-start hooks (wired in .claude/settings.json)
 ```
 
 **Why submodule:** docs/rules are not runtime packages; every stack can consume them; pin tags for reproducible agent behaviour; overrides stay outside the module.
@@ -29,7 +31,7 @@ AI/engineering guidance was **duplicated and fragmented** across fat `AGENTS.md`
 1. Current chat instruction  
 2. `AGENTS.override.md`  
 3. Thin root `AGENTS.md`  
-4. `AgentKit/AGENTS.base.md` + `ENGINEERING_STANDARDS.md` + `cursor/rules/*`
+4. `AgentKit/AGENTS.base.md` + `ENGINEERING_STANDARDS.md` + `claude/rules/*`
 
 See `AgentKit/POLICY.md`.
 
@@ -49,7 +51,7 @@ See `AgentKit/POLICY.md`.
 cd <product-repo>
 git submodule add https://github.com/Bari77/GamersCommunity.AgentKit.git AgentKit
 git submodule update --init --recursive
-./AgentKit/scripts/Sync-CursorRules.ps1
+node AgentKit/scripts/sync-claude.mjs
 ```
 
 ## 6. Related

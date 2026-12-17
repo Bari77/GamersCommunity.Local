@@ -4,3 +4,7 @@
 
 # Server env files hold secrets: only the examples are committed.
 deploy/*.env
+
+# Claude Code (personal)
+.claude/settings.local.json
+CLAUDE.local.md

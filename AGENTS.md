@@ -25,7 +25,7 @@ Multi-root GamersCommunity workspace hub.
 
 - Orchestration docs and Compose live here; do not put package architecture that belongs in DevKit.
 - Windows Podman: keep apps on `127.0.0.1`; use `scripts/Setup-PodmanWindows.ps1` / `Sync-LocalhostPorts.ps1` (see `docs/PODMAN_WINDOWS.md`). Never bake WSL `172.x` IPs into appsettings.
-- After updating AgentKit upstream: `git submodule update --remote AgentKit` then `./AgentKit/scripts/Sync-CursorRules.ps1`.
+- After updating AgentKit upstream: `git submodule update --remote AgentKit` then `node AgentKit/scripts/sync-claude.mjs` in each repo.
 
 ## Optional overrides
 
