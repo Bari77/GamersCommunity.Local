@@ -19,7 +19,7 @@ Multi-root GamersCommunity workspace hub.
 
 - Follow **`AgentKit/AGENTS.base.md`** and **`AgentKit/ENGINEERING_STANDARDS.md`**.
 - Prefer each product repo’s thin `AGENTS.md` when working inside that repo.
-- Replies to the user in **French** when that is the workspace convention; AgentKit / `AGENTS*` stay in **English**.
+- Reply to each developer in the language they write in (English or French); everything committed, AI rules included, stays in **English**.
 
 ## Repo-specific
 
